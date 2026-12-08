@@ -1,10 +1,16 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
+import type { Producto } from './productos';
+
+interface PreviewOrderItem {
+  producto: Producto;
+  cantidad: number;
+}
 
 export const usePreviewOrderStore = defineStore('previewOrder', () => {
-  const items = ref([]); // { producto, cantidad }
+  const items = ref<PreviewOrderItem[]>([]);
 
-  function agregarPreviewOrder(producto, cantidad) {
+  function agregarPreviewOrder(producto: Producto, cantidad: number): void {
     if (cantidad <= 0) return;
     const existente = items.value.find(i => i.producto.id === producto.id);
     if (existente) {
@@ -14,11 +20,11 @@ export const usePreviewOrderStore = defineStore('previewOrder', () => {
     }
   }
 
-  function limpiarPreviewOrder() {
+  function limpiarPreviewOrder(): void {
     items.value = [];
   }
 
-  const total = () => items.value.reduce((sum, i) => sum + i.cantidad * (i.producto.n_Precio ?? 0), 0);
+  const total = (): number => items.value.reduce((sum, i) => sum + i.cantidad * (i.producto.n_Precio ?? 0), 0);
 
   return { items, agregarPreviewOrder, limpiarPreviewOrder, total };
 });

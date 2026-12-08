@@ -38,7 +38,7 @@ const router = createRouter({
 });
 
 // Protección de rutas
-router.beforeEach((to, from, next) => {
+router.beforeEach((to, _from, next) => {
   if (to.meta.requiresAuth && localStorage.getItem('auth') !== 'true') {
     next({ name: 'Login' });
   } else if (to.name === 'Login' && localStorage.getItem('auth') === 'true') {

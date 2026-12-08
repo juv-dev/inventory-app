@@ -63,9 +63,19 @@
   </div>
 </template>
 
-<script setup>
-import { ref, reactive, watch } from 'vue';
+<script setup lang="ts">
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+
+interface ProductoLocal {
+  Codigo: string;
+  Nombre: string;
+  Unidad: string;
+  Categoria: string;
+  Stock: number;
+  Precio: number;
+  Foto: string;
+}
 
 const categorias = [
   'Comida', 'Tecnologia', 'Ropa', 'Decoraciones', 'Mascotas', 'Herramientas', 'Otros'
@@ -80,22 +90,27 @@ const precio = ref(0);
 const imagen = ref('');
 const imagenPreview = ref('');
 const router = useRouter();
-const productos = ref([]);
-const editIndex = ref(null);
+const productos = ref<ProductoLocal[]>([]);
+const editIndex = ref<number | null>(null);
+
+function leerProductos(): ProductoLocal[] {
+  const prods = localStorage.getItem('productos_local');
+  return prods ? (JSON.parse(prods) as ProductoLocal[]) : [];
+}
 
 function cargarProductos() {
-  let prods = localStorage.getItem('productos_local');
-  productos.value = prods ? JSON.parse(prods) : [];
+  productos.value = leerProductos();
 }
 cargarProductos();
 
-function onFileChange(e) {
-  const file = e.target.files[0];
+function onFileChange(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (event) => {
-    imagen.value = event.target.result.split(',')[1];
-    imagenPreview.value = event.target.result;
+    const result = event.target?.result as string;
+    imagen.value = result.split(',')[1];
+    imagenPreview.value = result;
   };
   reader.readAsDataURL(file);
 }
@@ -113,7 +128,7 @@ function limpiarFormulario() {
 }
 
 function agregarProducto() {
-  const nuevo = {
+  const nuevo: ProductoLocal = {
     Codigo: codigo.value,
     Nombre: nombre.value,
     Unidad: unidad.value,
@@ -122,8 +137,7 @@ function agregarProducto() {
     Precio: precio.value,
     Foto: imagen.value
   };
-  let prods = localStorage.getItem('productos_local');
-  prods = prods ? JSON.parse(prods) : [];
+  const prods = leerProductos();
   if (editIndex.value !== null) {
     prods[editIndex.value] = nuevo;
   } else {
@@ -134,15 +148,14 @@ function agregarProducto() {
   limpiarFormulario();
 }
 
-function eliminarProducto(idx) {
-  let prods = localStorage.getItem('productos_local');
-  prods = prods ? JSON.parse(prods) : [];
+function eliminarProducto(idx: number) {
+  const prods = leerProductos();
   prods.splice(idx, 1);
   localStorage.setItem('productos_local', JSON.stringify(prods));
   cargarProductos();
 }
 
-function editarProducto(idx) {
+function editarProducto(idx: number) {
   const prod = productos.value[idx];
   codigo.value = prod.Codigo;
   nombre.value = prod.Nombre;

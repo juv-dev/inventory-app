@@ -1,14 +1,8 @@
-<script setup>
-const props = defineProps({
-  categorias: {
-    type: Array,
-    required: true
-  },
-  categoriaActiva: {
-    type: String,
-    required: true
-  }
-})
+<script setup lang="ts">
+defineProps<{
+  categorias: string[];
+  categoriaActiva: string;
+}>();
 </script>
 <template>
     <div class="tabs">

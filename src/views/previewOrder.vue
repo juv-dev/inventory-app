@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { usePreviewOrderStore } from '../stores/preview-order';
 const carrito = usePreviewOrderStore();
 </script>
