@@ -1,47 +1,30 @@
-<script setup>
+<script setup lang="ts">
 import { reactive } from 'vue';
 
 import { usePreviewOrderStore } from '../../stores/preview-order';
+import type { Producto } from '../../stores/productos';
 import { useRouter } from 'vue-router';
 import StockControl from './StockControl.vue';
 const carritoStore = usePreviewOrderStore();
 const router = useRouter();
 
-const props = defineProps({
-    stockMap: {
-        type: Object,
-        required: true
-    },
-    categorias: {
-        type: Array,
-        required: true
-    },
-    categoriaActiva: {
-        type: String,
-        required: true
-    },
-    incrementStock: {
-        type: Function,
-        required: true
-    },
-    decrementStock: {
-        type: Function,
-        required: true
-    },
-    productosPorCategoria: {
-        type: Object,
-        required: true
-    },
-});
+const props = defineProps<{
+    stockMap: Record<number, number>;
+    categorias: string[];
+    categoriaActiva: string;
+    incrementStock: (producto: Producto) => void;
+    decrementStock: (producto: Producto) => void;
+    productosPorCategoria: Record<string, Producto[]>;
+}>();
 
-const cantidades = reactive({}); // { [id]: cantidad }
+const cantidades = reactive<Record<number, number>>({});
 
-function actualizarCantidad(id, cantidad) {
+function actualizarCantidad(id: number, cantidad: number) {
   cantidades[id] = cantidad;
 }
 
-function addPreviewORder(producto) {
-  const cantidad = cantidades[producto.id] ?? 0;
+function addPreviewORder(producto: Producto) {
+  const cantidad = cantidades[producto.id as number] ?? 0;
   carritoStore.agregarPreviewOrder(producto, cantidad);
   router.push('/preview-order');
 }
@@ -62,7 +45,6 @@ function addPreviewORder(producto) {
                 <p class="text-sm font-normal text-gray-500 transition-all duration-500 leading-5 mb-5"> Cantidad en stock:
                     {{parseInt(producto.n_Cantidad)}}</p>    
                 <StockControl
-                  :producto="producto"
                   :stock="parseInt(producto.n_Cantidad)"
                   :cantidad="cantidades[producto.id] ?? 0"
                   @updateCantidad="actualizarCantidad(producto.id, $event)"

@@ -1,18 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import { ref, watch, computed } from 'vue';
 
-const props = defineProps({
-  producto: Object,
-  stock: Number,
-  cantidad: {
-    type: Number,
-    default: 0
-  },
-  productosPorCategoria: Object,
-  categoriaActiva: String
-});
+const props = withDefaults(defineProps<{
+  stock: number;
+  cantidad?: number;
+}>(), { cantidad: 0 });
 
-const emit = defineEmits(['updateCantidad']);
+const emit = defineEmits<{ updateCantidad: [cantidad: number] }>();
 
 const cantidad = ref(props.cantidad);
 

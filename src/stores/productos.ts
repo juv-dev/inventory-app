@@ -1,11 +1,28 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 
+export interface Producto {
+  id?: number;
+  iD_Producto?: number;
+  t_Nombre?: string;
+  n_Precio?: number;
+  t_Foto?: string;
+  n_Cantidad?: number;
+  n_Stock?: number;
+  n_Stock_Maximo?: number;
+  n_Stock_Minima?: number;
+  categoria?: string;
+  Nombre?: string;
+  Precio?: number;
+  Foto?: string;
+  Categoria?: string;
+}
+
 export const useProductosStore = defineStore('productos', () => {
-  const productos = ref([]);
+  const productos = ref<Producto[]>([]);
 
   // Palabras clave para cada categoría
-  const keywords = {
+  const keywords: Record<string, string[]> = {
     Comida: [
       'pan', 'leche', 'arroz', 'pollo', 'galleta', 'queso', 'carne', 'pescado', 'fruta', 'verdura', 'yogur', 'azúcar', 'sal', 'aceite', 'huevo', 'cereal', 'fideo', 'tallarín', 'torta', 'pastel', 'bebida', 'jugo', 'café', 'te', 'sopa', 'snack', 'chocolate', 'dulce', 'mantequilla', 'jamón', 'salchicha', 'salsa', 'mayonesa', 'mostaza', 'ketchup',
       // Agrega verduras y frutas de tu lista
@@ -33,12 +50,12 @@ export const useProductosStore = defineStore('productos', () => {
   };
 
   // Función para quitar tildes
-  function quitarTildes(texto) {
+  function quitarTildes(texto: string): string {
     return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
 
   // Función para clasificar categoría
-  function clasificarCategoria(producto) {
+  function clasificarCategoria(producto: Producto): string {
     const nombre = quitarTildes(producto.t_Nombre?.toLowerCase() || '')
       .replace(/[.,;:()\-_\[\]{}']/g, ' ');
     const palabrasNombre = nombre.split(/\s+/).filter(Boolean);
@@ -82,28 +99,28 @@ export const useProductosStore = defineStore('productos', () => {
 
 
   // Cargar productos desde API y localStorage
-  async function cargarProductos() {
-    let lista = [];
+  async function cargarProductos(): Promise<void> {
+    let lista: Producto[] = [];
     // 1. Cargar desde API
     try {
       const response = await fetch('https://demo.simplifica.pe:4040/movil/AppInventario/V1/WCF_Productos_Movil/F_Listado_Test');
       const data = await response.json();
-      lista = (data.ltProductos || []).map(prod => ({
+      lista = ((data.ltProductos || []) as Producto[]).map((prod) => ({
         ...prod,
         categoria: clasificarCategoria(prod)
       }));
-    } catch (err) {
-      // Si falla la API, ignora
+    } catch {
+      lista = [];
     }
     // 2. Cargar desde localStorage
     let local = localStorage.getItem('productos_local');
     if (local) {
-      const locales = JSON.parse(local).map(prod => ({
+      const locales = (JSON.parse(local) as Producto[]).map((prod) => ({
         ...prod,
         t_Nombre: prod.Nombre,
         n_Precio: prod.Precio,
         t_Foto: prod.Foto,
-        categoria: prod.Categoria || clasificarCategoria(prod),
+        categoria: prod.Categoria || clasificarCategoria({ ...prod, t_Nombre: prod.Nombre }),
         n_Cantidad: prod.n_Cantidad ||  0,
       }));
       lista = [...locales, ...lista];
@@ -113,27 +130,30 @@ export const useProductosStore = defineStore('productos', () => {
 
   // Computed para obtener productos por categoría
   const productosPorCategoria = computed(() => {
-    const agrupados = {
+    const agrupados: Record<string, Producto[]> = {
       Comida: [], Tecnologia: [], Ropa: [], Decoraciones: [], Mascotas: [], Herramientas: [], Otros: []
     };
     for (const prod of productos.value) {
-      agrupados[prod.categoria] = agrupados[prod.categoria] || [];
-      agrupados[prod.categoria].push(prod);
+      const categoria = prod.categoria ?? 'Otros';
+      agrupados[categoria] = agrupados[categoria] || [];
+      agrupados[categoria].push(prod);
     }
     return agrupados;
   });
-  function incrementarStock(producto) {
+  function incrementarStock(producto: Producto): void {
     const p = productos.value.find(item => item.id === producto.id);
     if (!p) return;
-    const max = (p.n_Stock_Maximo ?? 0) === 0 ? 5 : p.n_Stock_Maximo;
-    if (p.n_Stock < max) p.n_Stock++;
+    const max = p.n_Stock_Maximo || 5;
+    const actual = p.n_Stock ?? 0;
+    if (actual < max) p.n_Stock = actual + 1;
   }
 
-  function decrementarStock(producto) {
+  function decrementarStock(producto: Producto): void {
     const p = productos.value.find(item => item.id === producto.id);
     if (!p) return;
-    const min = (p.n_Stock_Minima ?? 0) === 0 ? 1 : p.n_Stock_Minima;
-    if (p.n_Stock > min) p.n_Stock--;
+    const min = p.n_Stock_Minima || 1;
+    const actual = p.n_Stock ?? 0;
+    if (actual > min) p.n_Stock = actual - 1;
   }
 
   return {

@@ -35,9 +35,9 @@
         </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, reactive, watch, computed } from 'vue';
-import { useProductosStore } from '../stores/productos';
+import { useProductosStore, type Producto } from '../stores/productos';
 import List from './products/list.vue';
 import Filters from './products/filters.vue';
 
@@ -49,7 +49,7 @@ const cargando = ref(true);
 // Categorías y filtro activo
 const categorias = computed(() => Object.keys(productosPorCategoria.value || {}));
 const categoriaActiva = ref('');
-const stockMap = reactive({});
+const stockMap = reactive<Record<number, number>>({});
 
 // Cargar productos al montar
 onMounted(async () => {
@@ -72,8 +72,9 @@ watch(
     () => productosStore.productos,
     (productos) => {
         productos.forEach(producto => {
-            if (!(producto.iD_Producto in stockMap)) {
-                stockMap[producto.iD_Producto] = producto.n_Stock_Minima ?? 0;
+            const id = producto.iD_Producto as number;
+            if (!(id in stockMap)) {
+                stockMap[id] = producto.n_Stock_Minima ?? 0;
             }
         });
     },
@@ -82,17 +83,19 @@ watch(
 
 
 
-function incrementStock(producto) {
+function incrementStock(producto: Producto) {
+    const id = producto.iD_Producto as number;
     const max = producto.n_Stock_Maximo ?? 999999;
-    if (stockMap[producto.iD_Producto] < max) {
-        stockMap[producto.iD_Producto] = Number(stockMap[producto.iD_Producto]) + 1;
+    if (stockMap[id] < max) {
+        stockMap[id] = Number(stockMap[id]) + 1;
     }
 }
 
-function decrementStock(producto) {
+function decrementStock(producto: Producto) {
+    const id = producto.iD_Producto as number;
     const min = producto.n_Stock_Minima ?? 0;
-    if (stockMap[producto.iD_Producto] > min) {
-        stockMap[producto.iD_Producto] = Number(stockMap[producto.iD_Producto]) - 1;
+    if (stockMap[id] > min) {
+        stockMap[id] = Number(stockMap[id]) - 1;
     }
 }
 </script>

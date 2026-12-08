@@ -1,0 +1,10 @@
+packages:
+  - .
+
+allowBuilds:
+  esbuild: true
+  '@tailwindcss/oxide': true
+
+minimumReleaseAge: 4320
+blockExoticSubdeps: true
+strictDepBuilds: true
